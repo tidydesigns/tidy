@@ -63,7 +63,7 @@ export function FileEditor({
   );
   return (
     <EditorHostProvider value={editorHost}>
-      <div className="h-dvh">
+      <div className="h-[calc(100dvh-var(--notice-height,0px))]">
         <SharedFileEditor {...props} statusControl={statusControl ?? props.statusControl} />
       </div>
     </EditorHostProvider>

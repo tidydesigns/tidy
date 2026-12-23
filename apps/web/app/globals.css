@@ -3,6 +3,7 @@
 @import "@tidy/editor/chrome.css";
 @import "@tidy/editor/file-browser.css";
 @import "@tidy/ui/toast.css";
+@import "@tidy/ui/wind-down-banner.css";
 @source "../../../packages/ui";
 @source "../../../packages/editor/src";
 
@@ -24,6 +25,57 @@ body {
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+body > .wind-down-banner {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+html[data-wind-down] {
+  --notice-height: 41px;
+  scroll-padding-top: var(--notice-height);
+}
+
+/* Use the same editor bounds as the file bar, including while the skeleton is visible. */
+html[data-wind-down] .editor-floating-tools {
+  position: absolute;
+  max-height: calc(100% - 6rem - max(0.75rem, env(safe-area-inset-bottom)));
+}
+
+/* Mobile already scrolls. Keep desktop tooltips outside the rail when space allows. */
+@media (width >= 48rem) and (height < 38rem) {
+  html[data-wind-down] .editor-floating-tools:has(> [data-orientation="vertical"]) {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+
+    /* Keep hints anchored to their own button outside the scrolling rail. */
+    @supports (anchor-scope: --canvas-tool) {
+      & button {
+        anchor-scope: --canvas-tool;
+        anchor-name: --canvas-tool;
+      }
+
+      & [role="tooltip"] {
+        position: fixed;
+        position-anchor: --canvas-tool;
+        left: calc(anchor(right) + 0.75rem);
+        top: anchor(center);
+        position-visibility: anchors-visible;
+      }
+    }
+  }
+}
+
+html[data-wind-down] .workspace-frame {
+  min-height: calc(100dvh - var(--notice-height));
+}
+
+html[data-wind-down] .workspace-frame > aside {
+  top: var(--notice-height);
+  height: calc(100dvh - var(--notice-height));
 }
 
 .workspace-navigation-dialog {

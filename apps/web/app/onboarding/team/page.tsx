@@ -1,3 +1,4 @@
+import { windingDown } from "@/lib/wind-down";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -36,6 +37,8 @@ export default async function TeamPage({ searchParams }: PageProps<"/onboarding/
 
   const requestedId = (await searchParams).organizationId;
   const organization = organizations.find((item) => item.id === requestedId) ?? organizations[0];
+  if (windingDown())
+    redirect(`/onboarding/mcp?organizationId=${encodeURIComponent(organization.id)}`);
   const { role } = await auth.api.getActiveMemberRole({
     headers: requestHeaders,
     query: { organizationId: organization.id },

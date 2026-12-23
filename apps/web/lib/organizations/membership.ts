@@ -1,3 +1,4 @@
+import { windingDown } from "@/lib/wind-down";
 import { PublicActionError } from "@/lib/security/public-error";
 import "server-only";
 import type { PoolClient } from "pg";
@@ -155,6 +156,7 @@ export async function changeInvitationRole(
   invitationId: string,
   role: OrganizationRole,
 ) {
+  if (windingDown()) throw new PublicActionError("Pending invitations can only be cancelled.");
   return withMembership(userId, organizationId, async (client, actor) => {
     requireManager(actor);
     const invitation = (

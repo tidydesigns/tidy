@@ -211,6 +211,61 @@ afterAll(async () => {
 });
 
 integration(
+  "wind-down blocks invitations and resends while preserving pending grants",
+  async () => {
+    const { createAuth } = await import("../auth");
+    const pending = await auth.api.createInvitation({
+      headers: owner,
+      body: { organizationId: orgId, email: "outsider@example.com", role: "viewer" },
+    });
+    const revocable = await auth.api.createInvitation({
+      headers: owner,
+      body: { organizationId: orgId, email: "revocable@example.com", role: "viewer" },
+    });
+    const previous = testEnvironment.TIDY_WIND_DOWN;
+    try {
+      testEnvironment.TIDY_WIND_DOWN = "1";
+      const closed = createAuth();
+      for (const resend of [false, true]) {
+        await expect(
+          closed.api.createInvitation({
+            headers: owner,
+            body: {
+              organizationId: orgId,
+              email: resend ? pending.email : "new@example.com",
+              role: "viewer",
+              resend,
+            },
+          }),
+        ).rejects.toMatchObject({ body: { code: "INVITATIONS_DISABLED" } });
+      }
+      const { changeInvitationRole } = await import("./membership");
+      await expect(changeInvitationRole(ownerId, orgId, pending.id, "editor")).rejects.toThrow(
+        "only be cancelled",
+      );
+      const invitations = await closed.api.listInvitations({
+        headers: owner,
+        query: { organizationId: orgId },
+      });
+      expect(
+        invitations
+          .filter((item) => item.status === "pending")
+          .map((item) => item.id)
+          .sort(),
+      ).toEqual([pending.id, revocable.id].sort());
+      await closed.api.cancelInvitation({ headers: owner, body: { invitationId: revocable.id } });
+      await closed.api.acceptInvitation({ headers: outsider, body: { invitationId: pending.id } });
+      expect(
+        (await closed.api.listOrganizations({ headers: outsider })).some((org) => org.id === orgId),
+      ).toBe(true);
+    } finally {
+      if (previous === undefined) delete testEnvironment.TIDY_WIND_DOWN;
+      else testEnvironment.TIDY_WIND_DOWN = previous;
+    }
+  },
+);
+
+integration(
   "migration retains legacy organisations, infers their earliest owner and seeds the developer ID",
   () => {
     expect(migratedCreators).toEqual([
@@ -317,9 +372,11 @@ integration("failed creation rolls back its organisation, membership and allowan
   await create(invited, "Retry");
 });
 
-integration.each(["team", "files"] as const)(
+integration.each(["team", "files", "mcp"] as const)(
   "creation navigation commits the organisation and active session before redirecting to %s",
-  async (destination) => {
+  async (target) => {
+    const destination = target === "mcp" ? "team" : target;
+    const previous = testEnvironment.TIDY_WIND_DOWN;
     await db.query('update "billingDeployment" set "selfHosted"=false');
     const nextHeaders = await import("next/headers");
     const nextCache = await import("next/cache");
@@ -330,6 +387,7 @@ integration.each(["team", "files"] as const)(
     const requestHeaders = spyOn(nextHeaders, "headers").mockResolvedValue(invited);
     const invalidate = spyOn(nextCache, "revalidatePath").mockImplementation(() => {});
     try {
+      testEnvironment.TIDY_WIND_DOWN = target === "mcp" ? "1" : "0";
       const { createOrganizationAndContinue } =
         await import("../../app/onboarding/organization/actions");
       expect(await createOrganizationAndContinue({ name: " ", destination })).toEqual({
@@ -352,7 +410,7 @@ integration.each(["team", "files"] as const)(
       const organization = organizations.rows[0];
       expect(redirectUrl).toBe(
         destination === "team"
-          ? `/onboarding/team?organizationId=${encodeURIComponent(organization.id)}`
+          ? `/onboarding/${target}?organizationId=${encodeURIComponent(organization.id)}`
           : "/files",
       );
       expect(invalidate).toHaveBeenCalledWith("/", "layout");
@@ -368,6 +426,8 @@ integration.each(["team", "files"] as const)(
       });
       expect(invalidate).toHaveBeenCalledTimes(1);
     } finally {
+      if (previous === undefined) delete testEnvironment.TIDY_WIND_DOWN;
+      else testEnvironment.TIDY_WIND_DOWN = previous;
       requestHeaders.mockRestore();
       invalidate.mockRestore();
     }

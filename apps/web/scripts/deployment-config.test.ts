@@ -1,4 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
+import { workerDeploymentArgs } from "./worker-source-maps.mjs";
 import {
   assertRuntimeSafety,
   configFromBindings,
@@ -91,6 +92,20 @@ describe("existing Worker deployment configuration", () => {
     expect(config.durable_objects).toEqual(template.durable_objects);
     expect(JSON.stringify(config)).not.toContain("must-not-be-copied");
     expect(template.vars.BETTER_AUTH_URL).toBe("http://localhost:3000");
+  });
+  test("deployment preserves live variables omitted from the generated config", () => {
+    const args = workerDeploymentArgs("wrangler.deploy.jsonc", "worker.js");
+    expect(args.slice(args.indexOf("--") + 1)).toContain("--keep-vars");
+  });
+  test.each(["0", "1"])("Workers CI does not replay a wind-down snapshot of %s", (text) => {
+    for (const binding of [
+      { name: "TIDY_WIND_DOWN", type: "plain_text", text },
+      { name: "TIDY_WIND_DOWN", type: "json", json: text },
+    ]) {
+      const config = configFromBindings(template, [...bindings, binding]);
+      expect(config.vars).not.toHaveProperty("TIDY_WIND_DOWN");
+      expect(config.vars.BETTER_AUTH_URL).toBe("https://app.example.test");
+    }
   });
   test("fails instead of dropping an unrecognized existing resource", () => {
     expect(() =>

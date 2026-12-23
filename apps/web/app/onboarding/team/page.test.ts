@@ -9,6 +9,8 @@ test("team onboarding redirects non-managers before loading invitations", () => 
       `
       import { mock } from "bun:test";
       import assert from "node:assert/strict";
+      let windDown = false;
+      mock.module("@/lib/wind-down", () => ({ windingDown: () => windDown }));
       let signedIn = true, role = "owner", organizationReads = 0;
       let releaseRole, releaseInvites;
       const calls = [];
@@ -60,6 +62,11 @@ test("team onboarding redirects non-managers before loading invitations", () => 
         await denied;
         assert.equal(calls.filter(([kind]) => kind === "invitations").length, invitationReads);
       }
+      windDown = true;
+      role = "owner";
+      const beforeWindDown = calls.length;
+      await assert.rejects(load(), error => error.message === "redirect:/onboarding/mcp?organizationId=selected");
+      assert.equal(calls.length, beforeWindDown);
       signedIn = false;
       const before = organizationReads;
       await assert.rejects(load(), /redirect:\\/login/);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useWindDown } from "@/components/wind-down-notice";
 import { navigateWithFreshSession } from "@/lib/navigation/actions";
 import { useId, useState } from "react";
 import { ConfirmAction } from "@/components/ui/confirm-action";
@@ -20,6 +21,7 @@ export function OrganizationMembership({
   role: string;
   onTransfer: (successorId: string) => void;
 }) {
+  const invitesClosed = useWindDown();
   const id = useId();
   const [successorId, setSuccessorId] = useState("");
   const owner = role.split(",").includes("owner");
@@ -96,7 +98,9 @@ export function OrganizationMembership({
           }}
         >
           <span data-ph-public style={{ display: "contents" }}>
-            You will lose access to its files. An owner or admin will need to invite you to return.
+            {invitesClosed
+              ? "You will lose access to its files. New invitations are closed, so you won’t be able to rejoin."
+              : "You will lose access to its files. An owner or admin will need to invite you to return."}
           </span>
         </ConfirmAction>
       )}

@@ -21,15 +21,17 @@ function googleConfiguration(clientId: string, clientSecret: string) {
 }
 
 // Sign-in credentials are separate from the GitHub repository connector.
-export function socialProviderConfiguration() {
+export function socialProviderConfiguration(disableSignUp = false) {
   const googleId = process.env.GOOGLE_CLIENT_ID?.trim();
   const googleSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
   const githubId = process.env.AUTH_GITHUB_CLIENT_ID?.trim();
   const githubSecret = process.env.AUTH_GITHUB_CLIENT_SECRET?.trim();
   return {
-    ...(googleId && googleSecret ? { google: googleConfiguration(googleId, googleSecret) } : {}),
+    ...(googleId && googleSecret
+      ? { google: { ...googleConfiguration(googleId, googleSecret), disableSignUp } }
+      : {}),
     ...(githubId && githubSecret
-      ? { github: { clientId: githubId, clientSecret: githubSecret } }
+      ? { github: { clientId: githubId, clientSecret: githubSecret, disableSignUp } }
       : {}),
   };
 }

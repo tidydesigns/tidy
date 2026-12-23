@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { WindDownBanner } from "@tidy/ui/wind-down-banner";
 import { SelectMenu } from "@tidy/ui/select-menu";
 import { ThemeSwitch } from "./brand/theme-switch";
 import { BrandIcon } from "./brand/brand-icon";
@@ -87,7 +88,7 @@ function HeaderActions({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function SiteHeader({ showBlog }: { showBlog: boolean }) {
+export function SiteHeader({ showBlog, windingDown }: { showBlog: boolean; windingDown: boolean }) {
   const pathname = usePathname();
   const shell = useRef<HTMLDivElement>(null);
   const mobile = useSyncExternalStore(subscribeViewport, mobileSnapshot, () => false);
@@ -150,6 +151,7 @@ export function SiteHeader({ showBlog }: { showBlog: boolean }) {
         <span />
         <div className="header-tint" />
       </div>
+      {windingDown && <WindDownBanner />}
       <header className="header" aria-label="Tidy website">
         <div className="header-surface" aria-hidden="true" />
         <Link className="tidy-logo" href="/" aria-label="Tidy home">

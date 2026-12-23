@@ -1,5 +1,6 @@
 "use client";
 
+import { useWindDown } from "@/components/wind-down-notice";
 import { useErrorNotice } from "@/lib/use-error-notice";
 import { UserFacingError, errorMessage } from "@tidy/ui/errors";
 
@@ -34,6 +35,7 @@ export function TeamInvites({
   actorRole: string;
   onboarding?: boolean;
 }) {
+  const invitesClosed = useWindDown();
   const [role, setRole] = useState<OrganizationRole>("viewer");
   const [addresses, setAddresses] = useState("");
   const [invites, setInvites] = useState(initialInvites);
@@ -133,51 +135,57 @@ export function TeamInvites({
     }
   }
 
+  if (invitesClosed && !invites.length) return null;
+
   return (
     <div className="mt-10">
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="space-y-2">
-          <label data-ph-public htmlFor="emails" className="block text-sm font-medium">
-            Email addresses
-          </label>
-          <textarea
-            id="emails"
-            value={addresses}
-            onChange={(event) => setAddresses(event.target.value)}
-            placeholder="alex@example.com"
-            rows={3}
-            className="w-full resize-y rounded-lg border border-primary-grey bg-transparent px-4 py-3 text-sm outline-none placeholder:text-secondary-ink focus-visible:border-primary-black focus-visible:ring-2 focus-visible:ring-primary-orange"
-          />
-          <p data-ph-public className="text-xs text-secondary-ink">
-            Separate addresses with commas or new lines. You’ll get links to share.
-          </p>
-        </div>
-        <div className="space-y-2">
-          <SelectMenu
-            replayOptions
-            replayLabel
-            label="Invite role"
-            value={role}
-            disabled={pending}
-            options={inviteRoleOptions.filter((option) => canAssignRole(actorRole, option.value))}
-            onChange={(value) => {
-              const option = inviteRoleOptions.find((option) => option.value === value);
-              if (option) setRole(option.value);
-            }}
-          />
-          <p data-ph-public className="text-xs text-secondary-ink">
-            Access applies to every file in this workspace.
-          </p>
-        </div>
-        {error && <FormMessage>{error}</FormMessage>}
-        <Button type="submit" disabled={pending || !addresses.trim()}>
-          <span data-ph-public style={{ display: "contents" }}>
-            {pending ? "Creating links…" : "Create invite links"}
-          </span>
-        </Button>
-      </form>
+      {invitesClosed ? (
+        error && <FormMessage>{error}</FormMessage>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-2">
+            <label data-ph-public htmlFor="emails" className="block text-sm font-medium">
+              Email addresses
+            </label>
+            <textarea
+              id="emails"
+              value={addresses}
+              onChange={(event) => setAddresses(event.target.value)}
+              placeholder="alex@example.com"
+              rows={3}
+              className="w-full resize-y rounded-lg border border-primary-grey bg-transparent px-4 py-3 text-sm outline-none placeholder:text-secondary-ink focus-visible:border-primary-black focus-visible:ring-2 focus-visible:ring-primary-orange"
+            />
+            <p data-ph-public className="text-xs text-secondary-ink">
+              Separate addresses with commas or new lines. You’ll get links to share.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <SelectMenu
+              replayOptions
+              replayLabel
+              label="Invite role"
+              value={role}
+              disabled={pending}
+              options={inviteRoleOptions.filter((option) => canAssignRole(actorRole, option.value))}
+              onChange={(value) => {
+                const option = inviteRoleOptions.find((option) => option.value === value);
+                if (option) setRole(option.value);
+              }}
+            />
+            <p data-ph-public className="text-xs text-secondary-ink">
+              Access applies to every file in this workspace.
+            </p>
+          </div>
+          {error && <FormMessage>{error}</FormMessage>}
+          <Button type="submit" disabled={pending || !addresses.trim()}>
+            <span data-ph-public style={{ display: "contents" }}>
+              {pending ? "Creating links…" : "Create invite links"}
+            </span>
+          </Button>
+        </form>
+      )}
 
-      {onboarding && (
+      {onboarding && !invitesClosed && (
         <NavigationLink
           href={`/onboarding/mcp?organizationId=${encodeURIComponent(organizationId)}`}
           prefetch={true}
@@ -204,13 +212,15 @@ export function TeamInvites({
                 : "text-sm font-semibold"
             }
           >
-            Invite links
+            {invitesClosed ? "Pending invitations" : "Invite links"}
             {onboarding && ` (${invites.length})`}
           </InviteListTitle>
           <div className={onboarding ? "max-h-56 overflow-y-auto pr-1" : undefined}>
-            <p data-ph-public className="mt-1 text-xs text-secondary-ink">
-              Share each link with its matching email address. Links expire after 48 hours.
-            </p>
+            {!invitesClosed && (
+              <p data-ph-public className="mt-1 text-xs text-secondary-ink">
+                Share each link with its matching email address. Links expire after 48 hours.
+              </p>
+            )}
             <ul className="mt-4 divide-y divide-primary-grey/60 border-y border-primary-grey/60">
               {invites.map((invite) => (
                 <li
@@ -219,7 +229,7 @@ export function TeamInvites({
                 >
                   <span className="min-w-0 truncate">{invite.email}</span>
                   <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto">
-                    {canAssignRole(actorRole, invite.role ?? "") ? (
+                    {!invitesClosed && canAssignRole(actorRole, invite.role ?? "") ? (
                       <SelectMenu
                         replayOptions
                         className="max-w-full"
@@ -253,17 +263,19 @@ export function TeamInvites({
                     ) : (
                       <span className="text-secondary-ink">{roleLabel(invite.role)}</span>
                     )}
-                    <button
-                      type="button"
-                      disabled={cancellingId === invite.id}
-                      onClick={() => copyLink(invite)}
-                      className="inline-flex shrink-0 items-center gap-2 font-medium text-primary-black underline decoration-primary-orange underline-offset-4 hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-black"
-                    >
-                      <Icon name={copiedId === invite.id ? "check" : "copy"} size={18} />
-                      <span data-ph-public style={{ display: "contents" }}>
-                        {copiedId === invite.id ? "Copied" : "Copy link"}
-                      </span>
-                    </button>
+                    {!invitesClosed && (
+                      <button
+                        type="button"
+                        disabled={cancellingId === invite.id}
+                        onClick={() => copyLink(invite)}
+                        className="inline-flex shrink-0 items-center gap-2 font-medium text-primary-black underline decoration-primary-orange underline-offset-4 hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-black"
+                      >
+                        <Icon name={copiedId === invite.id ? "check" : "copy"} size={18} />
+                        <span data-ph-public style={{ display: "contents" }}>
+                          {copiedId === invite.id ? "Copied" : "Copy link"}
+                        </span>
+                      </button>
+                    )}
                     <button
                       data-ph-public
                       type="button"

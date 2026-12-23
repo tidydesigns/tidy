@@ -1,3 +1,4 @@
+import { windingDown } from "@/lib/wind-down";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -18,6 +19,7 @@ export default async function OrganizationPage({
   if (!session) redirect("/sign-up");
   const creation = await organizationCreationStatus(session.user.id);
   if (!creation.ready) throw new Error("Organization creation is not configured.");
+  const invitesClosed = windingDown();
   const returnToAccount = (await searchParams).returnTo === "account";
   const backToAccount = returnToAccount ? (
     <NavigationLink
@@ -40,7 +42,11 @@ export default async function OrganizationPage({
         replayTitle
         step={returnToAccount ? undefined : 1}
         title="You already created an organisation."
-        description="Ask an organisation owner to invite you to their workspace."
+        description={
+          invitesClosed
+            ? "New invitations are closed. Check your account for pending invitations."
+            : "Ask an organisation owner to invite you to their workspace."
+        }
       >
         <SignOutButton />
         {backToAccount}
@@ -55,9 +61,11 @@ export default async function OrganizationPage({
       step={returnToAccount ? undefined : 1}
       title="Create your workspace."
       description={
-        returnToAccount
-          ? "Name your workspace. You can invite people from Settings."
-          : "Name your workspace, then invite your team and connect your coding agent."
+        invitesClosed
+          ? "Name your workspace."
+          : returnToAccount
+            ? "Name your workspace. You can invite people from Settings."
+            : "Name your workspace, then invite your team and connect your coding agent."
       }
     >
       <OrganizationForm inviteTeam={!returnToAccount} />

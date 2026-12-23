@@ -21,12 +21,14 @@ export function LoginForm({
   emailConfigured = false,
   initialError = "",
   accountDeleted = false,
+  signupsClosed = false,
 }: {
   next?: string;
   providers?: ("google" | "github")[];
   emailConfigured?: boolean;
   initialError?: string;
   accountDeleted?: boolean;
+  signupsClosed?: boolean;
 }) {
   const [, startTransition] = useTransition();
   const submitting = useRef(false);
@@ -148,19 +150,21 @@ export function LoginForm({
           </span>
         </Button>
       </form>
-      <p className="mt-8 text-center text-sm text-primary-black/70">
-        <span data-ph-public style={{ display: "contents" }}>
-          New to Tidy?
-        </span>{" "}
-        <Link
-          href={next === "/" ? "/sign-up" : `/sign-up?next=${encodeURIComponent(next)}`}
-          className="font-medium text-primary-black underline decoration-primary-orange underline-offset-4"
-        >
+      {!signupsClosed && (
+        <p className="mt-8 text-center text-sm text-primary-black/70">
           <span data-ph-public style={{ display: "contents" }}>
-            Create an account
-          </span>
-        </Link>
-      </p>
+            New to Tidy?
+          </span>{" "}
+          <Link
+            href={next === "/" ? "/sign-up" : `/sign-up?next=${encodeURIComponent(next)}`}
+            className="font-medium text-primary-black underline decoration-primary-orange underline-offset-4"
+          >
+            <span data-ph-public style={{ display: "contents" }}>
+              Create an account
+            </span>
+          </Link>
+        </p>
+      )}
     </AuthShell>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useWindDown } from "@/components/wind-down-notice";
 import { useErrorNotice } from "@/lib/use-error-notice";
 
 import { unstable_rethrow } from "next/navigation";
@@ -18,6 +19,7 @@ export function OrganizationForm({
   inviteTeam?: boolean;
   onPendingChange?: (pending: boolean) => void;
 }) {
+  const invitesClosed = useWindDown();
   const [, startTransition] = useTransition();
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
@@ -47,7 +49,7 @@ export function OrganizationForm({
         // Match file creation: count only committed mutations, and preserve the
         // redirect even if optional analytics throws.
         try {
-          posthog.capture("organization_created", { invite_team: inviteTeam });
+          posthog.capture("organization_created", { invite_team: inviteTeam && !invitesClosed });
         } finally {
           throw cause;
         }

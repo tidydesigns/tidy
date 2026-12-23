@@ -24,6 +24,25 @@ configure your own Cloudflare Email Sending token, account and sender. Disable
 email previews that retain verification or password-reset links.
 
 The [environment example](../apps/web/.env.example) lists the available settings.
+
+To close registrations, set `TIDY_WIND_DOWN=1` in the web server environment
+(or the web Worker's runtime variables) and restart or redeploy the app.
+This shows the notice and blocks new accounts, including social signups.
+It also stops new team invitations and resends. Managers can cancel pending
+invitations. Existing accounts can still sign in and accept unexpired links
+issued before the switch.
+Build the static website with `TIDY_WIND_DOWN=1 bun run build:site` and publish
+that build to show the same notice there. Registrations are open by default.
+
+To reopen on Cloudflare, explicitly set `"TIDY_WIND_DOWN": "0"` under
+`vars` in the private `wrangler.deploy.jsonc` and redeploy the web Worker.
+The deploy command uses `--keep-vars`, so omitting the key preserves the
+deployed value. Automatically generated Workers CI configs omit this key so
+a deploy cannot replay an older setting from the start of the build.
+For a standalone web server, set `TIDY_WIND_DOWN=0` and
+restart it. Rebuild the static website with `TIDY_WIND_DOWN=0 bun run build:site`
+and publish the new build to remove the notice there.
+
 Social sign-in, connectors, analytics, billing and native agents are optional.
 
 Start the app:

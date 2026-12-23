@@ -15,11 +15,36 @@ export function verificationCallbackPath(next: string) {
   return `/verify-email?next=${encodeURIComponent(authReturnPath(next, "/"))}`;
 }
 
+const verifyLocalEmail =
+  "Verify your Tidy email using its inbox link, then try this sign-in provider again.";
+const socialErrors = new Map([
+  [
+    "signup_disabled",
+    "Sign in with the email or provider you used for your existing Tidy account.",
+  ],
+  ["email_not_verified", "Verify your email with your sign-in provider before continuing."],
+  ["account_not_linked", verifyLocalEmail],
+  ["email_not_verified_local", verifyLocalEmail],
+]);
+
 export function socialSignInError(error: unknown) {
   if (typeof error !== "string" || !error) return "";
-  if (error === "email_not_verified")
-    return "Verify your email with your sign-in provider before continuing.";
-  if (["account_not_linked", "email_not_verified_local"].includes(error))
-    return "Verify your Tidy email using its inbox link, then try this sign-in provider again.";
-  return "Unable to complete sign-in. Try again or use your email and password.";
+  return (
+    socialErrors.get(error) ??
+    "Unable to complete sign-in. Try again or use your email and password."
+  );
+}
+
+export function closedSignupLoginPath(params: {
+  next?: string | string[];
+  error?: string | string[];
+}) {
+  const next = authReturnPath(params.next, "/");
+  const query = new URLSearchParams();
+  if (next !== "/") query.set("next", next);
+  // A social sign-in started before closure may still return to the signup page.
+  // Carry the recovery code without copying arbitrary provider details into another URL.
+  if (typeof params.error === "string" && params.error)
+    query.set("error", socialErrors.has(params.error) ? params.error : "oauth_error");
+  return query.size ? `/login?${query}` : "/login";
 }

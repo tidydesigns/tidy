@@ -2,7 +2,12 @@ import { afterAll, beforeAll, beforeEach, expect, mock, spyOn, test } from "bun:
 import { readFile } from "node:fs/promises";
 import { generateKeyPair, exportJWK, SignJWT, decodeJwt } from "jose";
 import { db } from "./db";
-import { verificationCallbackPath, authReturnPath, socialSignInError } from "./auth-return-path";
+import {
+  verificationCallbackPath,
+  authReturnPath,
+  closedSignupLoginPath,
+  socialSignInError,
+} from "./auth-return-path";
 
 // The harness owns this entire disposable cluster. Never run fixtures against
 // an environment file's database or an existing local development database.
@@ -25,6 +30,7 @@ const keys = [
   "CLOUDFLARE_EMAIL_API_TOKEN",
   "CLOUDFLARE_ACCOUNT_ID",
   "AUTH_EMAIL_FROM",
+  "TIDY_WIND_DOWN",
 ];
 const originalEnvironment = new Map(keys.map((key) => [key, env[key]]));
 const originalFetch = globalThis.fetch;
@@ -88,6 +94,7 @@ async function finishSocial(
 
 beforeAll(async () => {
   if (!enabled) return;
+  env.TIDY_WIND_DOWN = "0";
   env.GOOGLE_CLIENT_ID = "test-google-client";
   env.GOOGLE_CLIENT_SECRET = "test-google-secret";
   env.AUTH_GITHUB_CLIENT_ID = "test-github-client";
@@ -210,6 +217,53 @@ afterAll(async () => {
     else env[key] = value;
   }
   await db.end();
+});
+
+integration("wind-down blocks new accounts but preserves existing sign-in", async () => {
+  const { createAuth } = await import("./auth");
+  const existing = await signUp();
+  await verify();
+  deliveries = [];
+  const providers = ["google", "github"] as const;
+  for (const provider of providers) {
+    identity.email = `existing-${provider}@example.test`;
+    const signup = await finishSocial(provider, await startSocial(provider));
+    expect(signup.headers.get("location")).toBe("/accept-invitation/test-invite");
+  }
+  const open = auth;
+  try {
+    env.TIDY_WIND_DOWN = "1";
+    auth = createAuth();
+    await expect(
+      signUp("new@example.test", "/accept-invitation/test-invite"),
+    ).rejects.toMatchObject({
+      body: { code: "EMAIL_PASSWORD_SIGN_UP_DISABLED" },
+    });
+    expect(
+      (await auth.api.signInEmail({ body: { email: existing.response.user.email, password } })).user
+        .id,
+    ).toBe(existing.response.user.id);
+    for (const provider of providers) {
+      identity.email = `existing-${provider}@example.test`;
+      identity.subject = "test-provider-user";
+      const login = await finishSocial(provider, await startSocial(provider));
+      const session = await auth.api.getSession({
+        headers: new Headers({ cookie: cookie(login.headers) }),
+      });
+      expect(session?.user.email).toBe(identity.email);
+      identity.subject = "new-provider-user";
+      identity.email = `new-${provider}@example.test`;
+      const response = await finishSocial(provider, await startSocial(provider));
+      const target = new URL(response.headers.get("location")!, origin);
+      expect(target.searchParams.get("error")).toBe("signup_disabled");
+      expect(cookie(response.headers)).not.toContain("session_token");
+    }
+    expect(deliveries).toHaveLength(0);
+    expect((await db.query('select email from "user"')).rowCount).toBe(3);
+  } finally {
+    auth = open;
+    env.TIDY_WIND_DOWN = "0";
+  }
 });
 
 integration("sign-up sends a one-hour verification link and creates no session", async () => {
@@ -644,6 +698,29 @@ integration(
   },
 );
 
+test("closed signup redirects retain safe OAuth recovery and return destinations", () => {
+  const next = "/mcp/consent?client_id=client&scope=mcp%3Aread";
+  for (const error of [
+    "signup_disabled",
+    "email_not_verified",
+    "email_not_verified_local",
+    "account_not_linked",
+  ]) {
+    const login = new URL(closedSignupLoginPath({ next, error }), origin);
+    expect(login.pathname).toBe("/login");
+    expect(login.searchParams.get("next")).toBe(next);
+    expect(login.searchParams.get("error")).toBe(error);
+  }
+  expect(closedSignupLoginPath({})).toBe("/login");
+  expect(closedSignupLoginPath({ next: "//evil.example", error: ["a", "b"] })).toBe("/login");
+  expect(closedSignupLoginPath({ error: "provider detail&next=/other" })).toBe(
+    "/login?error=oauth_error",
+  );
+  expect(closedSignupLoginPath({ next: "/accept-invitation/example" })).toBe(
+    "/login?next=%2Faccept-invitation%2Fexample",
+  );
+});
+
 test("auth destinations and provider errors remain bounded", () => {
   expect(authReturnPath("/onboarding/organization", "/")).toBe("/onboarding/organization");
   expect(authReturnPath("/account/privacy", "/")).toBe("/account/privacy");
@@ -661,6 +738,7 @@ test("auth destinations and provider errors remain bounded", () => {
   expect(socialSignInError("arbitrary-provider-details")).not.toContain(
     "arbitrary-provider-details",
   );
+  expect(socialSignInError("signup_disabled")).toContain("existing Tidy account");
   expect(socialSignInError("account_not_linked")).toContain("inbox link");
 });
 

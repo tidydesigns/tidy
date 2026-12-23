@@ -23,3 +23,13 @@ test("account forms submit private fields in the request body before hydration",
     expect(html).not.toContain('method="get"');
   }
 });
+
+test("wind-down hides signup without removing existing login or recovery options", () => {
+  expect(renderToStaticMarkup(<LoginForm />)).toContain('href="/sign-up"');
+  const html = renderToStaticMarkup(<LoginForm signupsClosed providers={["google", "github"]} />);
+  expect(html).not.toContain("/sign-up");
+  expect(html).toContain("Google");
+  expect(html).toContain("GitHub");
+  expect(html).toContain('name="password"');
+  expect(html).toContain('href="/forgot-password"');
+});

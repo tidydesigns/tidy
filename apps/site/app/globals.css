@@ -1,3 +1,5 @@
+@import "@tidy/ui/wind-down-banner.css";
+
 :root {
   color-scheme: light;
   --site-header-height: 98px;
@@ -93,8 +95,12 @@ a {
   position: sticky;
   top: 0;
   z-index: 50;
-  padding: var(--nav-inset) clamp(16px, 4vw, 64px);
+  --nav-inline: clamp(16px, 4vw, 64px);
+  padding: var(--nav-inset) var(--nav-inline);
   pointer-events: none;
+}
+.site-header-shell > .wind-down-banner {
+  margin: calc(-1 * var(--nav-inset)) calc(-1 * var(--nav-inline)) var(--nav-inset);
 }
 .site-header-backdrop {
   position: absolute;

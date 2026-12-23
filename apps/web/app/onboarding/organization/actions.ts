@@ -1,4 +1,5 @@
 "use server";
+import { windingDown } from "@/lib/wind-down";
 import { reportHandledError } from "@/lib/handled-error";
 
 import { headers } from "next/headers";
@@ -46,7 +47,7 @@ export async function createOrganizationAndContinue(
   // Outside the mutation's catch: Next's redirect is successful control flow.
   return navigateWithFreshSession(
     parsed.data.destination === "team"
-      ? `/onboarding/team?organizationId=${encodeURIComponent(result.data.id)}`
+      ? `/onboarding/${windingDown() ? "mcp" : "team"}?organizationId=${encodeURIComponent(result.data.id)}`
       : "/files",
     false,
   );

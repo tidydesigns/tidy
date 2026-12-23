@@ -1,3 +1,5 @@
+import { WindDownNotice } from "@/components/wind-down-notice";
+import { windingDown } from "@/lib/wind-down";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import localFont from "next/font/local";
@@ -26,10 +28,12 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const showNotice = windingDown();
   const nonce = (await headers()).get("x-tidy-nonce") ?? undefined;
   return (
     <html
       lang="en"
+      data-wind-down={showNotice || undefined}
       className={`${instrumentSans.variable} ${instrumentSerif.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -42,7 +46,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full bg-primary-white font-sans text-primary-black">
-        <NavigationRecoveryProvider>{children}</NavigationRecoveryProvider>
+        <NavigationRecoveryProvider>
+          {showNotice ? <WindDownNotice>{children}</WindDownNotice> : children}
+        </NavigationRecoveryProvider>
         <CookieConsent />
         <ToastViewport />
       </body>

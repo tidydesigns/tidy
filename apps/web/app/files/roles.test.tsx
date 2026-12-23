@@ -84,6 +84,36 @@ test("invites default to viewer and show legacy invitations as editor", () => {
   expect(markup).not.toContain("Continue on my own");
 });
 
+test("wind-down leaves only cancellation for pending invitations and hides empty controls", async () => {
+  const { WindDownNotice } = await import("@/components/wind-down-notice");
+  const { OnboardingProgress } = await import("@/components/onboarding/onboarding-progress");
+  const render = (pending: boolean) =>
+    renderToStaticMarkup(
+      <WindDownNotice>
+        <OnboardingProgress step={3} />
+        <TeamInvites
+          actorRole="owner"
+          organizationId="org"
+          currentEmail="owner@example.com"
+          onboarding={false}
+          initialInvites={
+            pending ? [{ id: "invite", email: "reviewer@example.com", role: "viewer" }] : []
+          }
+        />
+      </WindDownNotice>,
+    );
+  expect(render(false)).not.toContain("Pending invitations");
+  const html = render(true);
+  expect(html).toContain("Cancel invite");
+  expect(html).toContain("reviewer@example.com");
+  expect(html).toContain("Connect agent");
+  expect(html).not.toContain("Invite team");
+  expect(html).not.toContain("Create invite links");
+  expect(html).not.toContain("Email addresses");
+  expect(html).not.toContain("Copy link");
+  expect(html).not.toContain("Invite role");
+});
+
 test("editor uses one file actions menu instead of separate feedback controls", () => {
   for (const initialPanelsOpen of [true, false]) {
     const markup = renderToStaticMarkup(

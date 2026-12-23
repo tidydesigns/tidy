@@ -13,6 +13,9 @@ export function configFromBindings(template, bindings) {
   delete config.images;
   for (const binding of bindings) {
     const { name, type } = binding;
+    // Leave the live switch to --keep-vars. Replaying a CI snapshot could undo
+    // an operator's change made while this deployment was building.
+    if (name === "TIDY_WIND_DOWN" && (type === "plain_text" || type === "json")) continue;
     switch (type) {
       case "plain_text":
         config.vars[name] = binding.text;
