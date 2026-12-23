@@ -2,7 +2,12 @@ import { afterAll, beforeAll, beforeEach, expect, mock, spyOn, test } from "bun:
 import { readFile } from "node:fs/promises";
 import { generateKeyPair, exportJWK, SignJWT, decodeJwt } from "jose";
 import { db } from "./db";
-import { verificationCallbackPath, authReturnPath, socialSignInError } from "./auth-return-path";
+import {
+  verificationCallbackPath,
+  authReturnPath,
+  closedSignupLoginPath,
+  socialSignInError,
+} from "./auth-return-path";
 
 // The harness owns this entire disposable cluster. Never run fixtures against
 // an environment file's database or an existing local development database.
@@ -692,6 +697,29 @@ integration(
     expect((await db.query('select * from "session"')).rowCount).toBe(1);
   },
 );
+
+test("closed signup redirects retain safe OAuth recovery and return destinations", () => {
+  const next = "/mcp/consent?client_id=client&scope=mcp%3Aread";
+  for (const error of [
+    "signup_disabled",
+    "email_not_verified",
+    "email_not_verified_local",
+    "account_not_linked",
+  ]) {
+    const login = new URL(closedSignupLoginPath({ next, error }), origin);
+    expect(login.pathname).toBe("/login");
+    expect(login.searchParams.get("next")).toBe(next);
+    expect(login.searchParams.get("error")).toBe(error);
+  }
+  expect(closedSignupLoginPath({})).toBe("/login");
+  expect(closedSignupLoginPath({ next: "//evil.example", error: ["a", "b"] })).toBe("/login");
+  expect(closedSignupLoginPath({ error: "provider detail&next=/other" })).toBe(
+    "/login?error=oauth_error",
+  );
+  expect(closedSignupLoginPath({ next: "/accept-invitation/example" })).toBe(
+    "/login?next=%2Faccept-invitation%2Fexample",
+  );
+});
 
 test("auth destinations and provider errors remain bounded", () => {
   expect(authReturnPath("/onboarding/organization", "/")).toBe("/onboarding/organization");

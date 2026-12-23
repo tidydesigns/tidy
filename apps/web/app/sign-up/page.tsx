@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { SignUpForm } from "./sign-up-form";
-import { authReturnPath, socialSignInError } from "@/lib/auth-return-path";
+import { authReturnPath, closedSignupLoginPath, socialSignInError } from "@/lib/auth-return-path";
 import { enabledSocialProviders } from "@/lib/auth-social";
 import { authEmailConfigured } from "@/lib/auth-email";
 
@@ -16,10 +16,7 @@ export const metadata: Metadata = {
 
 export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
   const params = await searchParams;
-  if (windingDown()) {
-    const next = authReturnPath(params.next, "/");
-    redirect(next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`);
-  }
+  if (windingDown()) redirect(closedSignupLoginPath(params));
   const next = authReturnPath(params.next, "/onboarding/organization");
   const session = await auth.api.getSession({ headers: await headers() });
 

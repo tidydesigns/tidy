@@ -38,6 +38,21 @@ html[data-wind-down] {
   scroll-padding-top: var(--notice-height);
 }
 
+/* Use the same editor bounds as the file bar, including while the skeleton is visible. */
+html[data-wind-down] .editor-floating-tools {
+  position: absolute;
+  max-height: calc(100% - 6rem - max(0.75rem, env(safe-area-inset-bottom)));
+}
+
+/* Mobile already scrolls. Keep desktop tooltips outside the rail when space allows. */
+@media (width >= 48rem) and (height < 38rem) {
+  html[data-wind-down] .editor-floating-tools:has(> [data-orientation="vertical"]) {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+}
+
 html[data-wind-down] .workspace-frame {
   min-height: calc(100dvh - var(--notice-height));
 }

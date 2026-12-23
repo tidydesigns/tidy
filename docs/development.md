@@ -32,8 +32,15 @@ It also stops new team invitations and resends. Managers can cancel pending
 invitations. Existing accounts can still sign in and accept unexpired links
 issued before the switch.
 Build the static website with `TIDY_WIND_DOWN=1 bun run build:site` and publish
-that build to show the same notice there. Unset the variable or set it to
-`0` and repeat both steps to reopen. The default is open.
+that build to show the same notice there. Registrations are open by default.
+
+To reopen on Cloudflare, explicitly set `"TIDY_WIND_DOWN": "0"` under
+`vars` in the private `wrangler.deploy.jsonc` and redeploy the web Worker.
+The deploy command uses `--keep-vars`, so omitting the key preserves the
+deployed value. For a standalone web server, set `TIDY_WIND_DOWN=0` and
+restart it. Rebuild the static website with `TIDY_WIND_DOWN=0 bun run build:site`
+and publish the new build to remove the notice there.
+
 Social sign-in, connectors, analytics, billing and native agents are optional.
 
 Start the app:
