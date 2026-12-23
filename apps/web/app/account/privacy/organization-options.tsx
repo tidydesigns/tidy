@@ -1,3 +1,4 @@
+import { windingDown } from "@/lib/wind-down";
 import { NavigationLink } from "@/components/ui/navigation-link";
 
 export function AccountOrganizationOptions({
@@ -27,7 +28,7 @@ export function AccountOrganizationOptions({
         </span>
         {email}
         <span data-ph-public style={{ display: "contents" }}>
-          , or ask an owner to invite you.
+          {windingDown() ? "." : ", or ask an owner to invite you."}
         </span>
       </p>
       {invitations === null && (

@@ -46,8 +46,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full bg-primary-white font-sans text-primary-black">
-        {showNotice && <WindDownNotice />}
-        <NavigationRecoveryProvider>{children}</NavigationRecoveryProvider>
+        <NavigationRecoveryProvider>
+          {showNotice ? <WindDownNotice>{children}</WindDownNotice> : children}
+        </NavigationRecoveryProvider>
         <CookieConsent />
         <ToastViewport />
       </body>

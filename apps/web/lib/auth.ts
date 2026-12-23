@@ -134,7 +134,7 @@ function createDiscovery() {
 }
 
 export function createAuth() {
-  const disableSignUp = windingDown();
+  const windDown = windingDown();
   return betterAuth({
     database: db,
     advanced: {
@@ -188,7 +188,7 @@ export function createAuth() {
       user: {
         create: {
           before: async () => {
-            if (disableSignUp)
+            if (windDown)
               throw new APIError("FORBIDDEN", {
                 code: "SIGNUP_DISABLED",
                 message: "Tidy is winding down. New signups are closed.",
@@ -290,11 +290,17 @@ export function createAuth() {
               "Include the MCP resource indicator in authorization and token requests.",
           });
         }
-        // The built-in resend path bypasses invitation hooks. Reissue through the invite UI instead.
-        if (ctx.path === "/organization/invite-member" && ctx.body?.resend) {
-          throw new APIError("FORBIDDEN", {
-            message: "Cancel the old invitation and create a new one.",
-          });
+        // Check the endpoint itself because resends bypass invitation creation hooks.
+        if (ctx.path === "/organization/invite-member") {
+          if (windDown)
+            throw new APIError("FORBIDDEN", {
+              code: "INVITATIONS_DISABLED",
+              message: "Tidy is winding down. New invitations are closed.",
+            });
+          if (ctx.body?.resend)
+            throw new APIError("FORBIDDEN", {
+              message: "Cancel the old invitation and create a new one.",
+            });
         }
         // Membership changes use our transactionally locked service, including last-owner protection.
         // Block the parallel Better Auth mutation endpoints so they cannot bypass that policy.
@@ -377,14 +383,14 @@ export function createAuth() {
         }
       }),
     },
-    socialProviders: socialProviderConfiguration(disableSignUp),
+    socialProviders: socialProviderConfiguration(windDown),
     account: {
       encryptOAuthTokens: true,
       accountLinking: { enabled: true, allowDifferentEmails: false, trustedProviders: [] },
     },
     emailAndPassword: {
       enabled: true,
-      disableSignUp,
+      disableSignUp: windDown,
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {

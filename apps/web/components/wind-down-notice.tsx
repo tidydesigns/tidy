@@ -1,9 +1,15 @@
 "use client";
 
 import { WindDownBanner } from "@tidy/ui/wind-down-banner";
-import { useLayoutEffect, useRef } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from "react";
 
-export function WindDownNotice() {
+const WindDownContext = createContext(false);
+
+export function useWindDown() {
+  return useContext(WindDownContext);
+}
+
+export function WindDownNotice({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
@@ -20,5 +26,10 @@ export function WindDownNotice() {
     };
   }, []);
 
-  return <WindDownBanner ref={ref} />;
+  return (
+    <WindDownContext value={true}>
+      <WindDownBanner ref={ref} />
+      {children}
+    </WindDownContext>
+  );
 }
