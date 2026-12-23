@@ -37,7 +37,9 @@ that build to show the same notice there. Registrations are open by default.
 To reopen on Cloudflare, explicitly set `"TIDY_WIND_DOWN": "0"` under
 `vars` in the private `wrangler.deploy.jsonc` and redeploy the web Worker.
 The deploy command uses `--keep-vars`, so omitting the key preserves the
-deployed value. For a standalone web server, set `TIDY_WIND_DOWN=0` and
+deployed value. Automatically generated Workers CI configs omit this key so
+a deploy cannot replay an older setting from the start of the build.
+For a standalone web server, set `TIDY_WIND_DOWN=0` and
 restart it. Rebuild the static website with `TIDY_WIND_DOWN=0 bun run build:site`
 and publish the new build to remove the notice there.
 
