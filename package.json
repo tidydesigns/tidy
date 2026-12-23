@@ -90,7 +90,7 @@
     "unrs-resolver"
   ],
   "overrides": {
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.2",
     "sharp": "0.35.5",
     "undici": "7.30.1",
     "zod": "4.6.7",
@@ -98,17 +98,22 @@
     "qs": "6.16.1",
     "fast-uri": "3.1.9",
     "source-map-js": "1.2.2",
-    "glob": "14.0.2",
-    "minimatch": "11.0.3"
+    "glob": "14.0.9",
+    "minimatch": "11.0.22",
+    "cross-spawn": "7.1.2",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "terser": "5.51.4",
+    "ws": "8.23.4"
   },
   "patchedDependencies": {
-    "better-auth@1.7.7": "patches/better-auth@1.7.7.patch",
-    "@better-auth/oauth-provider@1.7.7": "patches/@better-auth%2Foauth-provider@1.7.7.patch",
+    "better-auth@1.7.16": "patches/better-auth@1.7.16.patch",
+    "@better-auth/oauth-provider@1.7.16": "patches/@better-auth%2Foauth-provider@1.7.16.patch",
     "paper@0.12.18": "patches/paper@0.12.18.patch",
-    "@better-auth/core@1.7.7": "patches/@better-auth%2Fcore@1.7.7.patch",
+    "@better-auth/core@1.7.16": "patches/@better-auth%2Fcore@1.7.16.patch",
     "pg@8.23.0": "patches/pg@8.23.0.patch",
     "zod@4.6.7": "patches/zod@4.6.7.patch",
-    "minimatch@11.0.3": "patches/minimatch@11.0.3.patch",
+    "minimatch@11.0.22": "patches/minimatch@11.0.22.patch",
     "ghostty-web@0.4.0": "patches/ghostty-web@0.4.0.patch"
   },
   "version": "0.1.0"

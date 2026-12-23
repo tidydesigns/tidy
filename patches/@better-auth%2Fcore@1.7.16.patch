@@ -1,0 +1,25 @@
+diff --git a/dist/types/context.d.mts b/dist/types/context.d.mts
+index 9cc277a..062c03f 100644
+--- a/dist/types/context.d.mts
++++ b/dist/types/context.d.mts
+@@ -141,6 +141,7 @@ export interface InternalAdapter<_Options extends BetterAuthOptions = BetterAuth
+   findUserById(userId: string): Promise<User | null>;
+   linkAccount(account: Omit<Account, "id" | "createdAt" | "updatedAt"> & Partial<Account>): Promise<Account>;
+   updateUser<T extends Record<string, any>>(userId: string, data: Partial<User> & Record<string, any>): Promise<User & T>;
++  updateUser<T extends Record<string, any>>(userId: string, data: Partial<User> & Record<string, any>, expectedEmail: string): Promise<(User & T) | null>;
+   updateUserByEmail<T extends Record<string, any>>(email: string, data: Partial<User & Record<string, any>>): Promise<User & T>;
+   updatePassword(userId: string, password: string): Promise<void>;
+   findAccounts(userId: string): Promise<Account[]>;
+diff --git a/dist/social-providers/google.mjs b/dist/social-providers/google.mjs
+index 8b3ff5a..4b2cbf1 100644
+--- a/dist/social-providers/google.mjs
++++ b/dist/social-providers/google.mjs
+@@ -113,7 +113,7 @@ const google = (options) => {
+ 			audience: options.clientId,
+ 			algorithms: GOOGLE_ID_TOKEN_ALGORITHMS,
+ 			maxTokenAge: GOOGLE_ID_TOKEN_MAX_AGE,
+-			verifyClaims: options.hd ? (claims) => isGoogleHostedDomainAllowed(options.hd, claims.hd) : void 0
++			verifyClaims: (claims) => claims.exp > Math.floor(Date.now() / 1000) && isGoogleHostedDomainAllowed(options.hd, claims.hd)
+ 		},
+ 		async getUserInfo(token) {
+ 			if (options.getUserInfo) return options.getUserInfo(token);

@@ -41,7 +41,7 @@ function signature(payload: string) {
 /** signup_completed means an actual NEW account insertion, for email and OAuth;
  * it does not mean email verification, first session, login or account linking.
  * Call ONLY from databaseHooks.user.create.after. No database or network work.
- * Better Auth 1.7.7 queues this hook after a surrounding transaction commits.
+ * Better Auth queues this hook after a surrounding transaction commits.
  * This bounded cookie is best effort, not a durable delivery/outbox guarantee.
  */
 export function recordSignupCompletion(userId: string, context: CreationContext | null) {

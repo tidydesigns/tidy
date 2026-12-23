@@ -898,10 +898,8 @@ integration(
       ]);
       const completed = await auth.handler(new Request(newer));
       expect(completed.headers.get("location")).not.toContain("error=");
-      expect(
-        (await auth.api.getSession({ headers: new Headers({ cookie: cookie(completed.headers) }) }))
-          ?.user.email,
-      ).toBe("newer@example.test");
+      expect(completed.headers.getSetCookie()).toHaveLength(0);
+      expect((await auth.api.getSession({ headers }))?.user.email).toBe("newer@example.test");
     } finally {
       clearTimeout(timeout);
       release.resolve();
@@ -917,7 +915,7 @@ integration(
     expect(
       (await db.query('select count(*)::int as count from "session" where "userId"=$1', [userId]))
         .rows[0].count,
-    ).toBe(initialSessions + 1);
+    ).toBe(initialSessions);
   },
   20_000,
 );
