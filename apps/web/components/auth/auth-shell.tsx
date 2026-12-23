@@ -12,7 +12,7 @@ type AuthShellProps = {
 
 export function AuthShell({ title, description, children }: AuthShellProps) {
   return (
-    <main className="ph-no-capture auth-shell flex min-h-svh items-center justify-center px-6 pt-4 pb-9 max-sm:flex-col max-md:[&_input]:text-base max-md:[&_textarea]:text-base">
+    <main className="ph-no-capture auth-shell flex min-h-[calc(100svh-var(--notice-height,0px))] items-center justify-center px-6 pt-4 pb-9 max-sm:flex-col max-md:[&_input]:text-base max-md:[&_textarea]:text-base">
       <div className="relative w-full max-w-sm [overflow-wrap:anywhere]">
         <TidyLogo />
         <div className="auth-shell-heading mt-14">

@@ -1,3 +1,4 @@
+import { windingDown } from "@/lib/wind-down";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -22,6 +23,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <LoginForm
+      signupsClosed={windingDown()}
       next={next}
       providers={enabledSocialProviders()}
       emailConfigured={authEmailConfigured()}

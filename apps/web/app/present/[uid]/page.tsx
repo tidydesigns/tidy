@@ -34,7 +34,7 @@ export default async function PresentationPage({
   if (!snapshot) notFound();
   const query = await searchParams;
   return (
-    <main className="h-dvh">
+    <main className="h-[calc(100dvh-var(--notice-height,0px))]">
       <PrototypePlayer
         document={snapshot.content}
         revision={snapshot.revision}

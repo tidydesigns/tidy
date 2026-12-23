@@ -1,3 +1,4 @@
+import { windingDown } from "@/lib/wind-down";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -15,6 +16,10 @@ export const metadata: Metadata = {
 
 export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
   const params = await searchParams;
+  if (windingDown()) {
+    const next = authReturnPath(params.next, "/");
+    redirect(next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`);
+  }
   const next = authReturnPath(params.next, "/onboarding/organization");
   const session = await auth.api.getSession({ headers: await headers() });
 

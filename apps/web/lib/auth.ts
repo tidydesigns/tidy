@@ -27,6 +27,7 @@ import { organizationConfirmationHeader } from "@/lib/organizations/constants";
 import { organizationNameSchema } from "@/lib/organizations/name";
 import { profileNameSchema } from "@/lib/profile";
 import { sendAuthEmail } from "@/lib/auth-email";
+import { windingDown } from "@/lib/wind-down";
 import { socialProviderConfiguration } from "@/lib/auth-social";
 import { checkInvitationPlan } from "@/lib/billing/plan-server";
 import { planErrorsPlugin } from "@/lib/billing/auth-plugin";
@@ -132,7 +133,8 @@ function createDiscovery() {
   };
 }
 
-function createAuth() {
+export function createAuth() {
+  const disableSignUp = windingDown();
   return betterAuth({
     database: db,
     advanced: {
@@ -186,6 +188,11 @@ function createAuth() {
       user: {
         create: {
           before: async () => {
+            if (disableSignUp)
+              throw new APIError("FORBIDDEN", {
+                code: "SIGNUP_DISABLED",
+                message: "Tidy is winding down. New signups are closed.",
+              });
             if (!workerRuntime()) return;
             try {
               const decision = await consumeMutationRateLimitPair(
@@ -370,13 +377,14 @@ function createAuth() {
         }
       }),
     },
-    socialProviders: socialProviderConfiguration(),
+    socialProviders: socialProviderConfiguration(disableSignUp),
     account: {
       encryptOAuthTokens: true,
       accountLinking: { enabled: true, allowDifferentEmails: false, trustedProviders: [] },
     },
     emailAndPassword: {
       enabled: true,
+      disableSignUp,
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {

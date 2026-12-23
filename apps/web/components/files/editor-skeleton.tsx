@@ -43,7 +43,7 @@ export function EditorSkeleton({
       role="status"
       aria-label="Loading file"
       data-page-skeleton="editor"
-      className="relative flex h-dvh w-full overflow-hidden bg-canvas"
+      className="relative flex h-[calc(100dvh-var(--notice-height,0px))] w-full overflow-hidden bg-canvas"
     >
       <span data-ph-public className="sr-only">
         Loading file…

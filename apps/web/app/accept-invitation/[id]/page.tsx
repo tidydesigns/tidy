@@ -1,3 +1,4 @@
+import { windingDown } from "@/lib/wind-down";
 import { reportHandledError } from "@/lib/handled-error";
 import { roleLabel } from "@/lib/organizations/roles";
 import { NavigationLink as Link } from "@/components/ui/navigation-link";
@@ -13,10 +14,15 @@ export default async function InvitationPage({ params }: PageProps<"/accept-invi
   const next = `/accept-invitation/${id}`;
 
   if (!session) {
+    const signupsClosed = windingDown();
     return (
       <AuthShell
         title="You've been invited."
-        description="Sign in or create an account with the email address that received your invitation."
+        description={
+          signupsClosed
+            ? "Sign in with the existing Tidy account that received your invitation."
+            : "Sign in or create an account with the email address that received your invitation."
+        }
       >
         <div className="mt-10 space-y-5">
           <Link
@@ -27,19 +33,21 @@ export default async function InvitationPage({ params }: PageProps<"/accept-invi
               Sign in to accept
             </span>
           </Link>
-          <p className="text-center text-sm text-primary-black/70">
-            <span data-ph-public style={{ display: "contents" }}>
-              New to Tidy?
-            </span>{" "}
-            <Link
-              href={`/sign-up?next=${encodeURIComponent(next)}`}
-              className="font-medium text-primary-black underline decoration-primary-orange underline-offset-4"
-            >
+          {!signupsClosed && (
+            <p className="text-center text-sm text-primary-black/70">
               <span data-ph-public style={{ display: "contents" }}>
-                Create an account
-              </span>
-            </Link>
-          </p>
+                New to Tidy?
+              </span>{" "}
+              <Link
+                href={`/sign-up?next=${encodeURIComponent(next)}`}
+                className="font-medium text-primary-black underline decoration-primary-orange underline-offset-4"
+              >
+                <span data-ph-public style={{ display: "contents" }}>
+                  Create an account
+                </span>
+              </Link>
+            </p>
+          )}
         </div>
       </AuthShell>
     );

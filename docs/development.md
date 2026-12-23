@@ -24,6 +24,14 @@ configure your own Cloudflare Email Sending token, account and sender. Disable
 email previews that retain verification or password-reset links.
 
 The [environment example](../apps/web/.env.example) lists the available settings.
+
+To close registrations, set `TIDY_WIND_DOWN=1` in the web server environment
+(or the web Worker's runtime variables) and restart or redeploy the app.
+This shows the notice and blocks new accounts, including social signups and
+invitation links. Existing accounts can still sign in and accept invitations.
+Build the static website with `TIDY_WIND_DOWN=1 bun run build:site` and publish
+that build to show the same notice there. Unset the variable or set it to
+`0` and repeat both steps to reopen. The default is open.
 Social sign-in, connectors, analytics, billing and native agents are optional.
 
 Start the app:

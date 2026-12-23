@@ -5,6 +5,7 @@
   "globalEnv": [
     "DATABASE_URL",
     "BETTER_AUTH_URL",
+    "TIDY_WIND_DOWN",
     "BETTER_AUTH_SECRET",
     "VAULT_ENCRYPTION_KEY",
     "BELLA_EXTENSION_IDS",

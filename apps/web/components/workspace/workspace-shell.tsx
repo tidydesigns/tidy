@@ -44,7 +44,7 @@ export async function WorkspaceShell({
   return (
     <FeedbackProvider key={`${user.id}:${organizationId}`}>
       <OrganizationNamesProvider>
-        <div className={workspaceFrame}>
+        <div className={`${workspaceFrame} workspace-frame`}>
           <a
             href="#workspace-content"
             className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-panel focus:px-4 focus:py-3 focus:text-ink focus:outline-2 focus:outline-accent"

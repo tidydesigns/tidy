@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a className="skip-link" href="#main-content">
           Skip to content
         </a>
-        <SiteHeader showBlog={showBlog} />
+        <SiteHeader showBlog={showBlog} windingDown={process.env.TIDY_WIND_DOWN === "1"} />
         {children}
         <PrivacyChoices />
       </body>

@@ -17,6 +17,8 @@
     "./harness-icon": "./harness-icon.tsx",
     "./errors": "./errors.ts",
     "./toast": "./toast.tsx",
+    "./wind-down-banner": "./wind-down-banner.tsx",
+    "./wind-down-banner.css": "./wind-down-banner.css",
     "./toast.css": "./toast.css",
     "./use-error-notice": "./use-error-notice.ts"
   },

@@ -1,0 +1,30 @@
+.wind-down-banner {
+  padding: 10px 16px;
+  border-bottom: 1px solid light-dark(#edd8c2, #5b4332);
+  background: light-dark(#fff2e4, #392b21);
+  color: light-dark(#6b4025, #ffdbb9);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: auto;
+}
+
+.wind-down-banner strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  vertical-align: top;
+  font-weight: 650;
+}
+
+.wind-down-banner svg {
+  color: light-dark(#ac531c, #ffad72);
+}
+
+@media (max-width: 700px) {
+  .wind-down-banner strong {
+    display: flex;
+    justify-content: center;
+  }
+}

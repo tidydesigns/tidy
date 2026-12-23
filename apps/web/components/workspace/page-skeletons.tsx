@@ -433,7 +433,7 @@ export function WorkspacePageSkeleton(options: SkeletonOptions = {}) {
 
 export function WorkspaceSkeleton({ showThreads = true, emailConfigured }: SkeletonOptions) {
   return (
-    <div className={workspaceFrame}>
+    <div className={`${workspaceFrame} workspace-frame`}>
       <div aria-hidden="true" className={workspaceMobileHeader}>
         <TidyLogo />
         <div className="inline-flex min-h-11 items-center gap-2 px-3 text-sm text-secondary-ink">

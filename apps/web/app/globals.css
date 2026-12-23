@@ -3,6 +3,7 @@
 @import "@tidy/editor/chrome.css";
 @import "@tidy/editor/file-browser.css";
 @import "@tidy/ui/toast.css";
+@import "@tidy/ui/wind-down-banner.css";
 @source "../../../packages/ui";
 @source "../../../packages/editor/src";
 
@@ -24,6 +25,26 @@ body {
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+body > .wind-down-banner {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+html[data-wind-down] {
+  --notice-height: 41px;
+  scroll-padding-top: var(--notice-height);
+}
+
+html[data-wind-down] .workspace-frame {
+  min-height: calc(100dvh - var(--notice-height));
+}
+
+html[data-wind-down] .workspace-frame > aside {
+  top: var(--notice-height);
+  height: calc(100dvh - var(--notice-height));
 }
 
 .workspace-navigation-dialog {
