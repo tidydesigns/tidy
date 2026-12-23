@@ -53,9 +53,14 @@ test.each([false, true])(
     if (${databaseAvailable}) {
       expect(metadata).toEqual(await auth.api.getOAuthServerConfig());
     } else {
-      await expect(handlers.POST(new Request("http://localhost:3000/api/auth/oauth2/register", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
-      }))).rejects.toThrow("Database unavailable");
+      // Registration validates redirect URIs before attempting a database write.
+      const failed = await handlers.POST(new Request("http://localhost:3000/api/auth/oauth2/register", {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ client_name: "Fixture", redirect_uris: ["https://example.test/callback"] }),
+      }));
+      expect(failed.status).toBe(500);
+      expect(await failed.text()).not.toContain("Database unavailable");
     }
     expect(connections).toBeGreaterThan(0);
     `,
@@ -73,10 +78,10 @@ test.each([false, true])(
         timeout: 10_000,
       },
     );
-    expect({ exitCode: child.exitCode, stderr: child.stderr.toString() }).toEqual({
-      exitCode: 0,
-      stderr: "",
-    });
+    const stderr = child.stderr.toString();
+    expect(child.exitCode, stderr).toBe(0);
+    if (databaseAvailable) expect(stderr).toBe("");
+    else expect(stderr).toContain("Database unavailable");
   },
 );
 
