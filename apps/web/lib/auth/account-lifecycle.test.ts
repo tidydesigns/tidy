@@ -19,25 +19,10 @@ function fixture() {
         release: ReturnType<typeof Promise.withResolvers<void>>;
       }
     | undefined;
-  let sessionCreation:
-    | {
-        entered: ReturnType<typeof Promise.withResolvers<void>>;
-        release: ReturnType<typeof Promise.withResolvers<void>>;
-      }
-    | undefined;
   const database: typeof memory = (options) => {
     const adapter = memory(options);
     return {
       ...adapter,
-      async create(input) {
-        if (input.model === "session" && sessionCreation) {
-          const paused = sessionCreation;
-          sessionCreation = undefined;
-          paused.entered.resolve();
-          await paused.release.promise;
-        }
-        return adapter.create(input);
-      },
       async update(input) {
         if (input.model === "user" && userUpdate) {
           const paused = userUpdate;
@@ -150,7 +135,7 @@ function fixture() {
   async function change(from: string, to: string, cookie: string) {
     expect((await request("/change-email", { newEmail: to }, cookie)).status).toBe(200);
     expect((await follow(message("confirmation", from))).status).toBeLessThan(400);
-    const verified = await follow(message("verification", to));
+    const verified = await follow(message("verification", to), cookie);
     expect(verified.status).toBeLessThan(400);
     return verified;
   }
@@ -192,12 +177,6 @@ function fixture() {
       const entered = Promise.withResolvers<void>(),
         release = Promise.withResolvers<void>();
       userUpdate = { entered, release };
-      return { entered: entered.promise, release: release.resolve };
-    },
-    pauseNextSessionCreation() {
-      const entered = Promise.withResolvers<void>(),
-        release = Promise.withResolvers<void>();
-      sessionCreation = { entered, release };
       return { entered: entered.promise, release: release.resolve };
     },
   };
@@ -251,7 +230,7 @@ test("email change cannot mutate a successor account when address reuse occurs a
   const bob = await f.signup("successor@example.test");
   await f.request("/change-email", { newEmail: "retained@example.test" }, alice.cookie);
   await f.follow(f.message("confirmation", "original@example.test"));
-  const paused = f.pauseNextSessionCreation();
+  const paused = f.pauseNextUserUpdate();
   const redeeming = f.follow(f.message("verification", "retained@example.test"));
   let bobCookie = "";
   try {
@@ -295,7 +274,8 @@ test("the authentication client keeps normal email changes compatible with the e
   expect((await f.session(account.cookie))?.user.email).toBe("before@example.test");
   await f.follow(f.message("confirmation", "before@example.test"));
   const verified = await f.follow(f.message("verification", "after@example.test"));
-  expect((await f.session(f.cookie(verified)))?.user).toMatchObject({
+  expect(f.cookie(verified)).toBe("");
+  expect((await f.session(account.cookie))?.user).toMatchObject({
     id: account.id,
     email: "after@example.test",
     emailVerified: true,
@@ -407,7 +387,11 @@ for (const requestType of ["change-email-verification", "legacy"] as const) {
       try {
         await paused.entered;
         const completed = await f.follow(newer, signedIn ? account.cookie : undefined);
-        expect((await f.session(f.cookie(completed)))?.user).toMatchObject({
+        expect(completed.headers.get("location")).not.toContain("error=");
+        if (!signedIn) expect(f.cookie(completed)).toBe("");
+        expect(
+          (await f.session(signedIn ? f.cookie(completed) : account.cookie))?.user,
+        ).toMatchObject({
           id: account.id,
           email: "newer@example.test",
           emailVerified: true,
@@ -421,7 +405,7 @@ for (const requestType of ["change-email-verification", "legacy"] as const) {
       expect(f.cookie(rejected)).toBe("");
       expect((await f.session(account.cookie))?.user.email).toBe("newer@example.test");
       expect(f.updatedEmails).toEqual(["original@example.test", "newer@example.test"]);
-      expect(await f.sessionCount()).toBe(initialSessions + (signedIn ? 0 : 1));
+      expect(await f.sessionCount()).toBe(initialSessions);
     });
   }
 }

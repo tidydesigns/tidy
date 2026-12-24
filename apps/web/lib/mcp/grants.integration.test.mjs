@@ -63,6 +63,7 @@ const grant = (changes = {}) => ({
   claims: {
     sub: "alice",
     client_id: "client-a",
+    azp: changes.client_id ?? "client-a",
     sid: "session-a",
     exp: Math.floor(Date.now() / 1000) + 900,
     iss: "http://localhost:3000/api/auth",

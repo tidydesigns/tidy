@@ -1,23 +1,33 @@
-# Better Auth runtime patch
+# Better Auth patches
 
-`@better-auth/core@1.7.7` uses a static `node:async_hooks` import in its server
-entry point. Node and Cloudflare Workers with `nodejs_compat` support this
-module. The separate browser/edge implementation is unchanged.
+Keep the web app’s Better Auth packages on the same release. Bun applies these
+patches only to the versions listed in the root `patchedDependencies`.
 
-The upstream implementation caches a dynamic-import promise across requests.
-On Workers, cancellation of the request driving that import can leave the
-promise pending for later requests in the same isolate. Recreating the auth
-instance does not reset this dependency-level state. See
-[Better Auth issue #10315](https://github.com/better-auth/better-auth/issues/10315).
+## Checks to preserve when upgrading
 
-`bun run test:auth-worker` includes a workerd regression that injects a pending
-dynamic runtime import and exercises session reads through both auth entry
-points, password verification and session cookies, concurrent endpoint,
-request-state and adapter context isolation, and Google/GitHub authorization state.
-It fails with the original dependency and passes with this patch. This models
-the pending-import failure deterministically; it does not depend on the timing
-of a real client disconnect.
+- Better Auth 1.7.16 binds email changes to the account that requested them.
+  The patch also matches the original address in the database update so two
+  overlapping changes cannot both succeed. A stale change skips the update
+  hooks and session refresh. Following a change link while signed out does
+  not create a session.
+- Sign-out must report a failed session lookup or deletion and keep the cookie
+  available for retry. A successfully revoked session remains signed out.
+- The core patch declares the conditional update overload and keeps Google
+  ID token expiry strict despite the new provider clock tolerance.
+- The OAuth provider patch preserves the algorithm allowlist and returns
+  an inactive introspection result for invalid access tokens.
 
-When upgrading Better Auth, remove this patch only after the upstream server
-implementation no longer caches a pending runtime import and the regression
-still passes.
+Run `bun test apps/web/lib/auth/account-lifecycle.test.ts` and the isolated
+`--auth`, `--accounts` and `--mcp` suites in `apps/web/scripts/test-account-controls.mjs`.
+The MCP test grants include the authorized party claim issued by the provider.
+
+## Worker request isolation
+
+The old static import patch for [Better Auth issue #10315](https://github.com/better-auth/better-auth/issues/10315)
+is no longer needed. Core 1.7.16 caches the resolved async storage constructor
+and checks the built-in Node module first. It no longer shares a pending
+dynamic import across requests.
+
+Keep running `bun run test:auth-worker`. It simulates an import left pending by
+a canceled request and checks session reads, password verification, request
+isolation and provider authorization state in workerd.

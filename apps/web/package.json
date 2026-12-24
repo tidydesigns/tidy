@@ -23,10 +23,10 @@
     "generate:schemas": "bun scripts/generate-schema-object-parsers.mjs"
   },
   "dependencies": {
-    "@better-auth/cimd": "1.7.7",
-    "@better-auth/core": "1.7.7",
-    "@better-auth/mcp": "1.7.7",
-    "@better-auth/oauth-provider": "1.7.7",
+    "@better-auth/cimd": "1.7.16",
+    "@better-auth/core": "1.7.16",
+    "@better-auth/mcp": "1.7.16",
+    "@better-auth/oauth-provider": "1.7.16",
     "@modelcontextprotocol/server": "^2.3.1",
     "@posthog/mcp": "0.22.3",
     "@tidy/design": "workspace:*",
@@ -35,7 +35,7 @@
     "@tidy/gpt-plugin": "workspace:*",
     "@tidy/ui": "workspace:*",
     "@xmldom/xmldom": "0.8.15",
-    "better-auth": "1.7.7",
+    "better-auth": "1.7.16",
     "jose": "6.2.12",
     "next": "16.4.6",
     "pg": "^8.23.0",
